@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { ensureSchema } from "@/lib/migrate";
+import { deleteMedia, saveUpload } from "@/lib/media";
 import { DAYS } from "@/lib/routine";
 import { dateOrNull, intOrNull, str, todayBD } from "@/lib/format";
 
@@ -88,13 +89,26 @@ export async function saveNoticeAction(formData: FormData) {
   const isPublic = formData.get("is_public") === "on";
   const pinned = formData.get("pinned") === "on";
   if (!title) redirect("/notices?err=required");
-  if (id) {
-    await sql`UPDATE notices SET title = ${title}, body = ${body}, date = ${date}, is_public = ${isPublic}, pinned = ${pinned}
-      WHERE id = ${id}`;
-  } else {
-    await sql`INSERT INTO notices (title, body, date, is_public, pinned, created_by)
-      VALUES (${title}, ${body}, ${date}, ${isPublic}, ${pinned}, ${user.id})`;
+  const up = await saveUpload(formData.get("file"));
+  if (up.error) redirect(`/notices?err=${up.error}`);
+  const old = id ? (await sql`SELECT file_id FROM notices WHERE id = ${id}`)[0] : null;
+  let fileId: number | null = old?.file_id ?? null;
+  let oldToDelete: number | null = null;
+  if (up.id) {
+    oldToDelete = fileId;
+    fileId = up.id;
+  } else if (formData.get("file__remove") === "on") {
+    oldToDelete = fileId;
+    fileId = null;
   }
+  if (id) {
+    await sql`UPDATE notices SET title = ${title}, body = ${body}, date = ${date}, is_public = ${isPublic}, pinned = ${pinned},
+      file_id = ${fileId} WHERE id = ${id}`;
+  } else {
+    await sql`INSERT INTO notices (title, body, date, is_public, pinned, created_by, file_id)
+      VALUES (${title}, ${body}, ${date}, ${isPublic}, ${pinned}, ${user.id}, ${fileId})`;
+  }
+  await deleteMedia(oldToDelete);
   revalidatePath("/notices");
   revalidatePath("/");
   redirect("/notices?msg=saved");
@@ -103,7 +117,10 @@ export async function saveNoticeAction(formData: FormData) {
 export async function deleteNoticeAction(formData: FormData) {
   await requireAdmin();
   const id = intOrNull(formData.get("id"));
-  if (id) await db()`DELETE FROM notices WHERE id = ${id}`;
+  if (id) {
+    const [old] = await db()`DELETE FROM notices WHERE id = ${id} RETURNING file_id`;
+    if (old) await deleteMedia(old.file_id);
+  }
   revalidatePath("/notices");
   revalidatePath("/");
   redirect("/notices?msg=deleted");

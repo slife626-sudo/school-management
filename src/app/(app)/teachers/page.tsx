@@ -2,10 +2,13 @@ import Link from "next/link";
 import { db, num } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
+import { ensureSchema } from "@/lib/migrate";
 import { money } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
 
 export default async function TeachersPage() {
   await requireAdmin();
+  await ensureSchema();
   const { lang, t } = await getI18n();
   const rows = await db()`SELECT t.*, (SELECT count(*)::int FROM users u WHERE u.teacher_id = t.id) AS has_login
     FROM teachers t ORDER BY t.status, t.name`;
@@ -30,8 +33,17 @@ export default async function TeachersPage() {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="font-medium">
+                  <div className="flex items-center gap-2">
+                  {r.photo_id ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={mediaUrl(r.photo_id)} alt="" className="h-8 w-8 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs">👤</span>
+                  )}
                   {r.name}
-                  {r.has_login > 0 && <span className="badge ml-2 bg-brand-50 text-brand-700">{t("login")}</span>}
+                  {r.show_public && <span title={t("showOnWebsite")}>🌐</span>}
+                  {r.has_login > 0 && <span className="badge bg-brand-50 text-brand-700">{t("login")}</span>}
+                  </div>
                 </td>
                 <td>{r.designation || "—"}</td>
                 <td>{r.subject || "—"}</td>

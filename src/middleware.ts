@@ -2,7 +2,21 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 // লগইন ছাড়া যে পেজগুলো খোলা যায় (পাবলিক ওয়েবসাইট)
-const PUBLIC = ["/login", "/setup", "/result", "/notice"];
+const PUBLIC = [
+  "/login",
+  "/setup",
+  "/result",
+  "/notice",
+  "/media",
+  "/p",
+  "/committee",
+  "/faculty",
+  "/videos",
+  "/publications",
+  "/gallery",
+  "/admission",
+  "/contact",
+];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

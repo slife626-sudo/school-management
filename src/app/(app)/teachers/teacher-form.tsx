@@ -3,6 +3,8 @@ import type { Row } from "@/lib/db";
 import type { T } from "@/lib/i18n";
 import { saveTeacherAction } from "@/app/actions/school";
 import { SubmitButton } from "@/components/ui";
+import { FileInput } from "@/components/image-input";
+import { mediaUrl } from "@/lib/media";
 
 export function TeacherForm({ t, teacher }: { t: T; teacher?: Row }) {
   const r = teacher ?? {};
@@ -34,6 +36,21 @@ export function TeacherForm({ t, teacher }: { t: T; teacher?: Row }) {
             <option value="inactive">{t("inactive")}</option>
           </select>
         </div>
+        <FileInput
+          name="photo"
+          label={t("photo")}
+          maxSize={700}
+          currentUrl={mediaUrl(r.photo_id)}
+          removeLabel={t("removeFile")}
+        />
+        <div>
+          <label className="label">{t("websiteOrder")}</label>
+          <input name="public_order" type="number" defaultValue={r.public_order ?? 0} className="input w-28" />
+        </div>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium">
+          <input type="checkbox" name="show_public" defaultChecked={teacher ? r.show_public !== false : true} className="h-4 w-4" />
+          🌐 {t("showOnWebsite")}
+        </label>
         <div className="sm:col-span-2 lg:col-span-3">
           <label className="label">{t("address")}</label>
           <textarea name="address" rows={2} defaultValue={r.address ?? ""} className="input" />

@@ -59,12 +59,16 @@ export async function deleteUserAction(formData: FormData) {
 export async function saveSettingsAction(formData: FormData) {
   await requireAdmin();
   const sql = db();
-  await sql.transaction(
-    SETTING_KEYS.map(
-      (k) => sql`INSERT INTO settings (key, value) VALUES (${k}, ${str(formData.get(k))})
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-    ),
-  );
+  // শুধু ফর্মে থাকা ঘরগুলো হালনাগাদ হবে
+  const keys = SETTING_KEYS.filter((k) => formData.has(k));
+  if (keys.length) {
+    await sql.transaction(
+      keys.map(
+        (k) => sql`INSERT INTO settings (key, value) VALUES (${k}, ${str(formData.get(k))})
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      ),
+    );
+  }
   revalidatePath("/", "layout");
   redirect("/settings?msg=saved");
 }

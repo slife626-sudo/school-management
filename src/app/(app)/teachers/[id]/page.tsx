@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
+import { ensureSchema } from "@/lib/migrate";
 import { db } from "@/lib/db";
 import { deleteTeacherAction } from "@/app/actions/school";
 import { ConfirmButton } from "@/components/ui";
@@ -8,6 +9,7 @@ import { TeacherForm } from "../teacher-form";
 
 export default async function EditTeacherPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
+  await ensureSchema();
   const { t } = await getI18n();
   const id = parseInt((await params).id, 10);
   if (!id) notFound();

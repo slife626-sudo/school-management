@@ -171,6 +171,62 @@ export const EXTRA_STATEMENTS: string[] = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS idx_notices_date ON notices(date DESC)`,
+  `CREATE TABLE IF NOT EXISTS media (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL DEFAULT 0,
+    data BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS site_items (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    subtitle TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
+    slug TEXT NOT NULL DEFAULT '',
+    image_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+    file_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+    flag BOOLEAN NOT NULL DEFAULT false,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_site_items_kind ON site_items(kind, sort_order)`,
+  `CREATE TABLE IF NOT EXISTS admissions (
+    id SERIAL PRIMARY KEY,
+    student_name TEXT NOT NULL,
+    father_name TEXT NOT NULL DEFAULT '',
+    mother_name TEXT NOT NULL DEFAULT '',
+    dob DATE,
+    gender TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
+    class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+    previous_school TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    photo_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `ALTER TABLE teachers ADD COLUMN IF NOT EXISTS photo_id INTEGER REFERENCES media(id) ON DELETE SET NULL`,
+  `ALTER TABLE teachers ADD COLUMN IF NOT EXISTS show_public BOOLEAN NOT NULL DEFAULT true`,
+  `ALTER TABLE teachers ADD COLUMN IF NOT EXISTS public_order INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE notices ADD COLUMN IF NOT EXISTS file_id INTEGER REFERENCES media(id) ON DELETE SET NULL`,
 ];
 
 export const SCHEMA_STATEMENTS: string[] = [...BASE_STATEMENTS, ...EXTRA_STATEMENTS];

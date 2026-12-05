@@ -1,11 +1,10 @@
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth";
 import { getI18n, type TKey } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { getClasses, getSections } from "@/lib/data";
 import { getClassResults } from "@/lib/results";
 import { fmtYear } from "@/lib/format";
-import { PublicShell } from "@/components/public-shell";
+import { PageHeader, PublicShell } from "@/components/public-shell";
 import { ClassSectionSelect } from "@/components/class-section-select";
 import { Marksheet } from "@/components/marksheet";
 import { PrintButton } from "@/components/ui";
@@ -27,9 +26,8 @@ export default async function PublicResultPage({
   const roll = parseInt(sp.roll ?? "", 10) || null;
   const sql = db();
 
-  const [settings, session, exams, classes, sections] = await Promise.all([
+  const [settings, exams, classes, sections] = await Promise.all([
     getSettings(),
-    getSession(),
     sql`SELECT id, name, year FROM exams WHERE published = true ORDER BY year DESC, id DESC`,
     getClasses(),
     getSections(),
@@ -83,10 +81,10 @@ export default async function PublicResultPage({
   }
 
   return (
-    <PublicShell t={t} lang={lang} settings={settings} loggedIn={!!session}>
-      <div className="space-y-5">
+    <PublicShell>
+      <PageHeader title={t("resultSearch")} sub={settings.school_name} />
+      <div className="mx-auto max-w-4xl space-y-5 px-4">
         <div className="no-print card">
-          <h1 className="text-xl font-bold">📊 {t("resultSearch")}</h1>
           <p className="mb-4 text-sm text-slate-500">{t("resultSearchDesc")}</p>
           {exams.length === 0 ? (
             <p className="text-amber-700">{t("noPublishedExam")}</p>

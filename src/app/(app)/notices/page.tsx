@@ -6,6 +6,8 @@ import { ensureSchema } from "@/lib/migrate";
 import { fmtDate, todayBD } from "@/lib/format";
 import { deleteNoticeAction, saveNoticeAction } from "@/app/actions/extra";
 import { ConfirmButton, SubmitButton } from "@/components/ui";
+import { FileInput } from "@/components/image-input";
+import { mediaUrl } from "@/lib/media";
 
 export default async function NoticesPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const user = await requireUser();
@@ -14,7 +16,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
   const isAdmin = user.role === "admin";
   const editId = parseInt((await searchParams).edit ?? "", 10) || null;
 
-  const notices = await db()`SELECT id, title, body, date::text AS date, is_public, pinned FROM notices
+  const notices = await db()`SELECT id, title, body, date::text AS date, is_public, pinned, file_id FROM notices
     ORDER BY pinned DESC, date DESC, id DESC LIMIT 200`;
   const editing = editId ? notices.find((n) => n.id === editId) : null;
 
@@ -40,6 +42,13 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
             <label className="label">{t("noticeBody")}</label>
             <textarea name="body" rows={5} defaultValue={editing?.body ?? ""} className="input" />
           </div>
+          <FileInput
+            name="file"
+            accept="application/pdf,image/*"
+            label={t("attachment")}
+            currentUrl={mediaUrl(editing?.file_id)}
+            removeLabel={t("removeFile")}
+          />
           <div className="flex flex-wrap gap-5 text-sm">
             <label className="flex items-center gap-2">
               <input type="checkbox" name="is_public" defaultChecked={editing ? editing.is_public : true} className="h-4 w-4" />
@@ -82,6 +91,9 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
               )}
             </div>
             {n.body && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{n.body}</p>}
+            {n.file_id && (
+              <a href={mediaUrl(n.file_id)} target="_blank" className="btn-secondary btn-sm mt-3">📎 {t("download")}</a>
+            )}
           </article>
         ))}
       </div>

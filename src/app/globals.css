@@ -36,3 +36,8 @@
   .print-area { box-shadow: none !important; border: none !important; padding: 0 !important; }
   main { padding: 0 !important; }
 }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

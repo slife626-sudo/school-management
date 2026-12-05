@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { dateOrNull, intOrNull, numOr0, str, todayBD } from "@/lib/format";
+import { ensureSchema } from "@/lib/migrate";
+import { deleteMedia, saveUpload } from "@/lib/media";
 
 function isUniqueViolation(e: unknown) {
   return typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
@@ -85,10 +87,12 @@ export async function deleteStudentAction(formData: FormData) {
 
 export async function saveTeacherAction(formData: FormData) {
   await requireAdmin();
+  await ensureSchema();
   const sql = db();
   const id = intOrNull(formData.get("id"));
   const name = str(formData.get("name"));
-  if (!name) redirect(id ? `/teachers/${id}?err=required` : "/teachers/new?err=required");
+  const back = id ? `/teachers/${id}` : "/teachers/new";
+  if (!name) redirect(`${back}?err=required`);
   const v = {
     designation: str(formData.get("designation")),
     phone: str(formData.get("phone")),
@@ -99,17 +103,35 @@ export async function saveTeacherAction(formData: FormData) {
     salary: numOr0(formData.get("salary")),
     address: str(formData.get("address")),
     status: str(formData.get("status")) === "inactive" ? "inactive" : "active",
+    showPublic: formData.get("show_public") === "on",
+    publicOrder: intOrNull(formData.get("public_order")) ?? 0,
   };
+  const up = await saveUpload(formData.get("photo"), { imageOnly: true });
+  if (up.error) redirect(`${back}?err=${up.error}`);
+  const old = id ? (await sql`SELECT photo_id FROM teachers WHERE id = ${id}`)[0] : null;
+  let photoId: number | null = old?.photo_id ?? null;
+  let oldToDelete: number | null = null;
+  if (up.id) {
+    oldToDelete = photoId;
+    photoId = up.id;
+  } else if (formData.get("photo__remove") === "on") {
+    oldToDelete = photoId;
+    photoId = null;
+  }
   if (id) {
     await sql`UPDATE teachers SET name = ${name}, designation = ${v.designation}, phone = ${v.phone},
       email = ${v.email}, subject = ${v.subject}, qualification = ${v.qualification}, join_date = ${v.joinDate},
-      salary = ${v.salary}, address = ${v.address}, status = ${v.status} WHERE id = ${id}`;
+      salary = ${v.salary}, address = ${v.address}, status = ${v.status}, photo_id = ${photoId},
+      show_public = ${v.showPublic}, public_order = ${v.publicOrder} WHERE id = ${id}`;
   } else {
-    await sql`INSERT INTO teachers (name, designation, phone, email, subject, qualification, join_date, salary, address, status)
+    await sql`INSERT INTO teachers (name, designation, phone, email, subject, qualification, join_date, salary, address,
+      status, photo_id, show_public, public_order)
       VALUES (${name}, ${v.designation}, ${v.phone}, ${v.email}, ${v.subject}, ${v.qualification}, ${v.joinDate},
-      ${v.salary}, ${v.address}, ${v.status})`;
+      ${v.salary}, ${v.address}, ${v.status}, ${photoId}, ${v.showPublic}, ${v.publicOrder})`;
   }
+  await deleteMedia(oldToDelete);
   revalidatePath("/teachers");
+  revalidatePath("/", "layout");
   redirect("/teachers?msg=saved");
 }
 

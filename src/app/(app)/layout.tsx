@@ -28,6 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ? [
           { href: "/fees", label: t("fees"), icon: "💳" },
           { href: "/accounts", label: t("accounts"), icon: "📒" },
+          { href: "/website", label: t("website"), icon: "🌐" },
           { href: "/users", label: t("users"), icon: "👤" },
           { href: "/settings", label: t("settings"), icon: "⚙️" },
         ]

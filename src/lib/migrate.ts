@@ -14,7 +14,7 @@ export function ensureSchema(): Promise<void> {
         } catch (e) {
           // একসাথে দুটি রিকোয়েস্ট একই টেবিল বানাতে গেলে এই ত্রুটি আসতে পারে — উপেক্ষা করা নিরাপদ
           const code = (e as { code?: string }).code;
-          if (code !== "42P07" && code !== "23505") throw e;
+          if (code !== "42P07" && code !== "23505" && code !== "42701") throw e;
         }
       }
     })().catch((e) => {
