@@ -1,11 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const PUBLIC = ["/login", "/setup"];
+// লগইন ছাড়া যে পেজগুলো খোলা যায় (পাবলিক ওয়েবসাইট)
+const PUBLIC = ["/login", "/setup", "/result", "/notice"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
+  if (pathname === "/" || PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+    return NextResponse.next();
+  }
 
   const token = req.cookies.get("sms_session")?.value;
   const secret = process.env.AUTH_SECRET;

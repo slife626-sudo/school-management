@@ -3,13 +3,13 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { fmtDate, fmtYear, todayBD } from "@/lib/format";
-import { deleteExamAction, saveExamAction } from "@/app/actions/exams";
+import { deleteExamAction, saveExamAction, togglePublishAction } from "@/app/actions/exams";
 import { ConfirmButton } from "@/components/ui";
 
 export default async function ExamsPage() {
   const user = await requireUser();
   const { lang, t } = await getI18n();
-  const exams = await db()`SELECT e.id, e.name, e.year, e.start_date::text AS start_date,
+  const exams = await db()`SELECT e.id, e.name, e.year, e.start_date::text AS start_date, e.published,
       (SELECT count(DISTINCT student_id)::int FROM marks m WHERE m.exam_id = e.id) AS students
     FROM exams e ORDER BY e.year DESC, e.id DESC`;
   const isAdmin = user.role === "admin";
@@ -36,6 +36,8 @@ export default async function ExamsPage() {
         </form>
       )}
 
+      {isAdmin && <p className="text-sm text-slate-500">🌐 {t("publishHint")}</p>}
+
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead>
@@ -47,13 +49,27 @@ export default async function ExamsPage() {
             )}
             {exams.map((e) => (
               <tr key={e.id}>
-                <td className="font-medium">{e.name}</td>
+                <td className="font-medium">
+                  {e.name}
+                  <span className={`badge ml-2 ${e.published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                    {e.published ? `🌐 ${t("published")}` : t("draft")}
+                  </span>
+                </td>
                 <td>{fmtYear(e.year, lang)}</td>
                 <td>{fmtDate(e.start_date, lang)}</td>
                 <td>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <Link href={`/exams/${e.id}/marks`} className="btn-primary btn-sm">✍️ {t("enterMarks")}</Link>
                     <Link href={`/exams/${e.id}/results`} className="btn-secondary btn-sm">📊 {t("tabulation")}</Link>
+                    {isAdmin && (
+                      <form action={togglePublishAction}>
+                        <input type="hidden" name="id" value={e.id} />
+                        <input type="hidden" name="publish" value={e.published ? "0" : "1"} />
+                        <button className={e.published ? "btn-secondary btn-sm" : "btn-primary btn-sm"} title={t("publishHint")}>
+                          {e.published ? t("unpublish") : `🌐 ${t("publish")}`}
+                        </button>
+                      </form>
+                    )}
                     {isAdmin && (
                       <form action={deleteExamAction}>
                         <input type="hidden" name="id" value={e.id} />

@@ -155,3 +155,35 @@ CREATE TABLE IF NOT EXISTS other_income (
     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+
+CREATE TABLE IF NOT EXISTS periods (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    start_time TEXT NOT NULL DEFAULT '',
+    end_time TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+CREATE TABLE IF NOT EXISTS routine (
+    id SERIAL PRIMARY KEY,
+    class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    section_id INTEGER NOT NULL DEFAULT 0,
+    day INTEGER NOT NULL CHECK (day BETWEEN 0 AND 6),
+    period_id INTEGER NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+    teacher_id INTEGER REFERENCES teachers(id) ON DELETE SET NULL,
+    UNIQUE (class_id, section_id, day, period_id)
+  );
+
+CREATE TABLE IF NOT EXISTS notices (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    is_public BOOLEAN NOT NULL DEFAULT true,
+    pinned BOOLEAN NOT NULL DEFAULT false,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
+CREATE INDEX IF NOT EXISTS idx_notices_date ON notices(date DESC);

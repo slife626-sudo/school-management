@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db, num } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
+import { ensureSchema } from "@/lib/migrate";
 import { currentMonthBD, fmtDate, fmtNum, money, todayBD } from "@/lib/format";
 
 export default async function DashboardPage() {
@@ -11,8 +12,9 @@ export default async function DashboardPage() {
   const today = todayBD();
   const month = currentMonthBD();
   const isAdmin = user.role === "admin";
+  await ensureSchema();
 
-  const [stu, tea, att, col, exp, byClass, recent] = await Promise.all([
+  const [stu, tea, att, col, exp, byClass, recent, notices] = await Promise.all([
     sql`SELECT count(*)::int AS c FROM students WHERE status = 'active'`,
     sql`SELECT count(*)::int AS c FROM teachers WHERE status = 'active'`,
     sql`SELECT count(*)::int AS marked,
@@ -28,6 +30,7 @@ export default async function DashboardPage() {
           FROM fee_payments p JOIN students s ON s.id = p.student_id
           ORDER BY p.id DESC LIMIT 8`
       : Promise.resolve([]),
+    sql`SELECT id, title, date::text AS date, pinned FROM notices ORDER BY pinned DESC, date DESC, id DESC LIMIT 5`,
   ]);
 
   const marked = att[0].marked as number;
@@ -58,6 +61,7 @@ export default async function DashboardPage() {
       ? [
           { href: "/students/new", label: t("newStudent"), icon: "➕" },
           { href: "/fees", label: t("collectFee"), icon: "💳" },
+          { href: "/notices", label: t("addNotice"), icon: "📢" },
         ]
       : []),
   ];
@@ -85,6 +89,23 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {notices.length > 0 && (
+        <div className="card">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-bold">📢 {t("latestNotices")}</h2>
+            <Link href="/notices" className="link text-sm">{t("viewAll")} →</Link>
+          </div>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {notices.map((n) => (
+              <li key={n.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="font-medium">{n.pinned && "📌 "}{n.title}</span>
+                <span className="shrink-0 text-xs text-slate-500">{fmtDate(n.date, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card">

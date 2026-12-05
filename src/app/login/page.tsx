@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getI18n } from "@/lib/i18n";
 import { getSession } from "@/lib/auth";
@@ -39,6 +40,9 @@ export default async function LoginPage() {
             </div>
             <SubmitButton className="btn-primary w-full">{t("login")}</SubmitButton>
           </form>
+          <div className="mt-4 text-center text-sm">
+            <Link href="/" className="link">← 🌐 {t("publicSite")}</Link>
+          </div>
         </div>
       </div>
     </div>

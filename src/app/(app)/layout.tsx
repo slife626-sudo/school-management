@@ -21,7 +21,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(isAdmin ? [{ href: "/teachers", label: t("teachers"), icon: "👩‍🏫" }] : []),
     ...(isAdmin ? [{ href: "/classes", label: t("classes"), icon: "📚" }] : []),
     { href: "/attendance", label: t("attendance"), icon: "📝" },
+    { href: "/routine", label: t("routine"), icon: "🗓️" },
     { href: "/exams", label: t("exams"), icon: "📊" },
+    { href: "/notices", label: t("notices"), icon: "📢" },
     ...(isAdmin
       ? [
           { href: "/fees", label: t("fees"), icon: "💳" },
@@ -55,6 +57,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="flex items-center gap-2">
             <LangSwitch lang={lang} />
+            <Link href="/" target="_blank" className="btn-secondary btn-sm hidden sm:inline-flex">
+              🌐 {t("publicSite")}
+            </Link>
             <Link href="/account" className="btn-secondary btn-sm">
               {t("myAccount")}
             </Link>

@@ -68,3 +68,13 @@ export async function saveMarksAction(formData: FormData) {
   revalidatePath(`/exams/${examId}`);
   redirect(back + (skipped ? "&err=invalidMarks" : "&msg=saved"));
 }
+
+export async function togglePublishAction(formData: FormData) {
+  await requireAdmin();
+  const id = intOrNull(formData.get("id"));
+  const publish = str(formData.get("publish")) === "1";
+  if (id) await db()`UPDATE exams SET published = ${publish} WHERE id = ${id}`;
+  revalidatePath("/exams");
+  revalidatePath("/result");
+  redirect("/exams?msg=saved");
+}

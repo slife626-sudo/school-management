@@ -1,6 +1,6 @@
 // ডাটাবেস টেবিল — /setup পেজ প্রথমবার চালালে এগুলো Neon-এ তৈরি হয়।
 // একই SQL রুট ফোল্ডারের schema.sql ফাইলেও আছে (Neon SQL Editor-এ চালানো যায়)।
-export const SCHEMA_STATEMENTS: string[] = [
+const BASE_STATEMENTS: string[] = [
   `CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
@@ -140,3 +140,37 @@ export const SCHEMA_STATEMENTS: string[] = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
 ];
+
+// পরবর্তী আপডেটে যোগ হওয়া টেবিল — পুরনো ইনস্টলেশনে অ্যাপ নিজেই এগুলো তৈরি করে নেয় (lib/migrate.ts)
+export const EXTRA_STATEMENTS: string[] = [
+  `CREATE TABLE IF NOT EXISTS periods (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    start_time TEXT NOT NULL DEFAULT '',
+    end_time TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS routine (
+    id SERIAL PRIMARY KEY,
+    class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    section_id INTEGER NOT NULL DEFAULT 0,
+    day INTEGER NOT NULL CHECK (day BETWEEN 0 AND 6),
+    period_id INTEGER NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+    teacher_id INTEGER REFERENCES teachers(id) ON DELETE SET NULL,
+    UNIQUE (class_id, section_id, day, period_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS notices (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    date DATE NOT NULL DEFAULT CURRENT_DATE,
+    is_public BOOLEAN NOT NULL DEFAULT true,
+    pinned BOOLEAN NOT NULL DEFAULT false,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_notices_date ON notices(date DESC)`,
+];
+
+export const SCHEMA_STATEMENTS: string[] = [...BASE_STATEMENTS, ...EXTRA_STATEMENTS];
